@@ -1,0 +1,35 @@
+{
+  "doi_pattern": "\\b10\\.\\d{4,9}/[^\\s\"<>]+",
+  "accession_patterns": {
+    "CHEMBL": "\\bCHEMBL\\d+\\b",
+    "GEO": "\\bGSE\\d+\\b",
+    "SRA_ENA": "\\bSRR\\d+\\b|\\bSRX\\d+\\b|\\bSRP\\d+\\b|\\bERR\\d+\\b|\\bERP\\d+\\b|\\bERX\\d+\\b",
+    "BioProject": "\\bPRJ[ABDEN][A-Z0-9]+\\b",
+    "dbGaP": "\\bphs\\d+(?:\\.\\d+)?\\b",
+    "ClinicalTrials": "\\bNCT\\d+\\b",
+    "ArrayExpress": "\\bE\\-[A-Za-z]{2,}\\-\\d+\\b",
+    "PDB": "\\bPDB[:\\s]?[A-Za-z0-9]{4}\\b",
+    "UniProt": "\\b[OPQ][0-9][A-Z0-9]{3}[0-9]\\b"
+  },
+  "section_patterns": {
+    "strong": [
+      "\\bdata availability\\b",
+      "\\bavailability of data\\b",
+      "\\bmaterials? and methods\\b",
+      "\\bmethods\\b",
+      "\\bsupplementary\\b",
+      "\\bappendix\\b"
+    ],
+    "moderate": [
+      "\\bresults\\b",
+      "\\bdiscussion\\b"
+    ],
+    "weak": [
+      "\\bintroduction\\b",
+      "\\bbackground\\b"
+    ],
+    "special": [
+      "\\breferences\\b"
+    ]
+  }
+}
