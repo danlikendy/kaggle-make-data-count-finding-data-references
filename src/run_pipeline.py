@@ -1,5 +1,5 @@
-Complete pipeline runner for Make Data Count competition.
-Loads data and runs the complete analysis pipeline.
+# Complete pipeline runner for Make Data Count competition.
+# Loads data and runs the complete analysis pipeline.
 
 import pandas as pd
 from pathlib import Path
@@ -53,7 +53,7 @@ def run_full_pipeline():
     print("-" * 30)
 
     start_time = time.time()
-    test_df = loader.load_test_data(max_files=25)
+    test_df = loader.load_test_data(max_files=None)  # Process all test files
 
     if len(test_df) > 0:
         print(f"Loaded {len(test_df)} test articles")

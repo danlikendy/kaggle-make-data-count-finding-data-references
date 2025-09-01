@@ -70,7 +70,12 @@ class SimpleMDCPipeline:
 
         x = raw_doi.strip()
         x = re.sub(r'^(https?://(dx\.)?doi\.org/|doi:\s*)', '', x, flags=re.I)
+        
+        # Remove trailing punctuation and extra text
         x = re.sub(r'[.,;:\)\]\}]+$', '', x)
+        x = re.sub(r'[A-Za-z]+$', '', x)  # Remove trailing words like "Assessing", "Acknowledgments"
+        x = re.sub(r'[.,;:\)\]\}]+$', '', x)  # Remove punctuation again after word removal
+        
         x = x.replace('\u00ad', '').replace(' ', '')
 
         if not re.match(r'^10\.\d{4,9}/', x):
@@ -78,16 +83,36 @@ class SimpleMDCPipeline:
 
         return f"https://doi.org/{x}"
 
+    def is_valid_doi(self, doi: str) -> bool:
+        """Check if DOI is valid and complete"""
+        if not doi or not doi.startswith('https://doi.org/'):
+            return False
+        
+        # Extract the DOI part after https://doi.org/
+        doi_part = doi.replace('https://doi.org/', '')
+        
+        # Check if it has proper structure
+        if not re.match(r'^10\.\d{4,9}/[^\s"<>]+$', doi_part):
+            return False
+        
+        # Check if it's not too short (likely incomplete)
+        if len(doi_part) < 15:
+            return False
+        
+        # Check if it doesn't end with common incomplete patterns
+        if doi_part.endswith('/j') or doi_part.endswith('/s'):
+            return False
+            
+        return True
+
     def extract_mentions(self, text: str) -> List[Tuple[str, str, str]]:
         mentions = []
 
         for match in self.doi_compiled.finditer(text):
             doi_text = match.group(0)
-            doi_text = re.sub(r'[.,;:\)\]\}]+$', '', doi_text)
-            if doi_text:
-                normalized_doi = self.normalize_doi(doi_text)
-                if normalized_doi:
-                    mentions.append(("DOI", normalized_doi, text))
+            normalized_doi = self.normalize_doi(doi_text)
+            if normalized_doi and self.is_valid_doi(normalized_doi):
+                mentions.append(("DOI", normalized_doi, text))
 
         for acc_type, pattern in self.accession_compiled.items():
             for match in pattern.finditer(text):
@@ -177,11 +202,17 @@ class SimpleMDCPipeline:
 
         results_df = pd.DataFrame(all_results)
 
-        results_df = results_df.drop_duplicates(subset=['article_id', 'dataset_id', 'type'])
+        # Better deduplication: keep highest confidence for each article_id + dataset_id combination
+        results_df = results_df.sort_values('confidence', ascending=False)
+        results_df = results_df.drop_duplicates(subset=['article_id', 'dataset_id'], keep='first')
+        
+        # If same article_id + dataset_id has both Primary and Secondary, prefer Primary
+        results_df = results_df.sort_values(['article_id', 'dataset_id', 'type'], 
+                                          key=lambda x: pd.Categorical(x, categories=['Primary', 'Secondary']))
+        results_df = results_df.drop_duplicates(subset=['article_id', 'dataset_id'], keep='first')
+
         results_df = results_df.sort_values(['article_id', 'dataset_id', 'type'])
-
         results_df['row_id'] = range(len(results_df))
-
         results_df = results_df[['row_id', 'article_id', 'dataset_id', 'type']]
 
         return results_df
