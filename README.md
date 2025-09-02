@@ -1,6 +1,6 @@
 # Make Data Count - Finding Data References
 
-This repository contains the implementation for the Kaggle competition ("Make Data Count - Finding Data References")[https://www.kaggle.com/competitions/make-data-count-finding-data-references]
+This repository contains the implementation for the Kaggle competition ["Make Data Count - Finding Data References"](https://www.kaggle.com/competitions/make-data-count-finding-data-references)
 
 ## Objective
 Detect data references (DOIs and accession IDs) in full-text scientific papers and classify each as:
