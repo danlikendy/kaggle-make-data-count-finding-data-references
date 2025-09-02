@@ -59,7 +59,7 @@ python3 src/predict_baseline.py --model assets/baseline_model_all.joblib --out s
 - **Test Data**: 50 articles (25 XML + 25 PDF)
 - **Predictions**: 605 unique triples
 - **Type Distribution**: 603 Primary, 2 Secondary
-- **Processing Speed**: ~139 articles/second
+- **Processing Speed**: ~139 articles / second
 - **Competition Compliance**:  All tests passed
 
 ## Competition Link
