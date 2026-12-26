@@ -1,5 +1,9 @@
 # Make Data Count - Finding Data References
 
+[Interactive study](https://danlikendy.github.io/kaggle_make_data_count_finding_data_references/) · Extracting an identifier and deciding whether a study created the data are separate tasks.
+
+These are illustrative set metrics. A benchmark should use independently annotated articles, prohibit article overlap across splits and report results separately for XML and PDF.
+
 This repository contains the implementation for the Kaggle competition ["Make Data Count - Finding Data References"](https://www.kaggle.com/competitions/make-data-count-finding-data-references)
 
 ## Objective
@@ -54,7 +58,7 @@ python3 src/train_baseline.py --labels data/train_labels_pseudo.csv --model_out 
 python3 src/predict_baseline.py --model assets/baseline_model_all.joblib --out submission.csv
 ```
 
-## Performance
+## Historical run counts (no gold-label score)
 - **Training Data**: 855 articles (400 XML + 455 PDF)
 - **Test Data**: 50 articles (25 XML + 25 PDF)
 - **Predictions**: 605 unique triples
