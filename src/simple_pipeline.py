@@ -71,39 +71,16 @@ class SimpleMDCPipeline:
         x = raw_doi.strip()
         x = re.sub(r'^(https?://(dx\.)?doi\.org/|doi:\s*)', '', x, flags=re.I)
         
-        # Remove trailing punctuation and extra text
-        x = re.sub(r'[.,;:\)\]\}]+$', '', x)
-        x = re.sub(r'[A-Za-z]+$', '', x)  # Remove trailing words like "Assessing", "Acknowledgments"
-        x = re.sub(r'[.,;:\)\]\}]+$', '', x)  # Remove punctuation again after word removal
-        
-        x = x.replace('\u00ad', '').replace(' ', '')
-
-        if not re.match(r'^10\.\d{4,9}/', x):
-            return None
-
-        return f"https://doi.org/{x}"
+        x = x.replace("\u00ad", "").rstrip(".,;:")
+        pairs = {")": "(", "]": "[", "}": "{"}
+        while x and x[-1] in pairs and x.count(x[-1]) > x.count(pairs[x[-1]]):
+            x = x[:-1].rstrip(".,;:")
+        candidate = f"https://doi.org/{x}"
+        return candidate if self.is_valid_doi(candidate) else None
 
     def is_valid_doi(self, doi: str) -> bool:
-        """Check if DOI is valid and complete"""
-        if not doi or not doi.startswith('https://doi.org/'):
-            return False
-        
-        # Extract the DOI part after https://doi.org/
-        doi_part = doi.replace('https://doi.org/', '')
-        
-        # Check if it has proper structure
-        if not re.match(r'^10\.\d{4,9}/[^\s"<>]+$', doi_part):
-            return False
-        
-        # Check if it's not too short (likely incomplete)
-        if len(doi_part) < 15:
-            return False
-        
-        # Check if it doesn't end with common incomplete patterns
-        if doi_part.endswith('/j') or doi_part.endswith('/s'):
-            return False
-            
-        return True
+        """Check syntax only. Registration requires a resolver lookup."""
+        return bool(doi and re.fullmatch(r'https://doi\.org/10\.\d{4,9}/[^\s"<>]+', doi))
 
     def extract_mentions(self, text: str) -> List[Tuple[str, str, str]]:
         mentions = []
