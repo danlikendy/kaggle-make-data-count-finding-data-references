@@ -1,6 +1,6 @@
 # Make Data Count - Finding Data References
 
-[Interactive study](https://danlikendy.github.io/kaggle_make_data_count_finding_data_references/) · Extracting an identifier and deciding whether a study created the data are separate tasks.
+[Interactive study](https://danlikendy.github.io/kaggle-make-data-count-finding-data-references/) · Extracting an identifier and deciding whether a study created the data are separate tasks.
 
 These are illustrative set metrics. A benchmark should use independently annotated articles, prohibit article overlap across splits and report results separately for XML and PDF.
 
