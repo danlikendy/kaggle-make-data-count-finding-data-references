@@ -1,10 +1,7 @@
 import re
-import json
 import pandas as pd
-from pathlib import Path
 from typing import List, Tuple, Dict, Any
-import warnings
-warnings.filterwarnings('ignore')
+
 
 class SimpleMDCPipeline:
 
@@ -83,16 +80,25 @@ class SimpleMDCPipeline:
         return bool(doi and re.fullmatch(r'https://doi\.org/10\.\d{4,9}/[^\s"<>]+', doi))
 
     def extract_mentions(self, text: str) -> List[Tuple[str, str, str]]:
+        # Keep cues local. A period inside an identifier does not end a sentence.
+        segments = re.split(r"(?<=[.!?])\s+|[\r\n]+", text)
+        return [hit for segment in segments for hit in self._segment_mentions(segment)]
+
+    def _segment_mentions(self, text: str) -> List[Tuple[str, str, str]]:
         mentions = []
+        doi_spans = []
 
         for match in self.doi_compiled.finditer(text):
             doi_text = match.group(0)
             normalized_doi = self.normalize_doi(doi_text)
             if normalized_doi and self.is_valid_doi(normalized_doi):
+                doi_spans.append(match.span())
                 mentions.append(("DOI", normalized_doi, text))
 
         for acc_type, pattern in self.accession_compiled.items():
             for match in pattern.finditer(text):
+                if any(start < match.end() and match.start() < end for start, end in doi_spans):
+                    continue
                 acc_text = match.group(0)
                 if acc_type == "PDB" and not re.search(r'\bPDB\b', text, re.IGNORECASE):
                     continue
@@ -141,9 +147,13 @@ class SimpleMDCPipeline:
     def process_article(self, article_id: str, text: str) -> List[Dict[str, Any]]:
         results = []
 
+        # File stems encode the first slash as an underscore. Preserve suffixes.
+        article_doi = self.normalize_doi(re.sub(r"^(10\.\d{4,9})_", r"\1/", article_id))
         mentions = self.extract_mentions(text)
 
         for mention_type, dataset_id, context in mentions:
+            if mention_type == "DOI" and article_doi and dataset_id.casefold() == article_doi.casefold():
+                continue
             section = self.detect_section(context)
 
             label, confidence = self.classify_mention(context, section)
@@ -179,16 +189,15 @@ class SimpleMDCPipeline:
 
         results_df = pd.DataFrame(all_results)
 
-        # Better deduplication: keep highest confidence for each article_id + dataset_id combination
-        results_df = results_df.sort_values('confidence', ascending=False)
-        results_df = results_df.drop_duplicates(subset=['article_id', 'dataset_id'], keep='first')
-        
-        # If same article_id + dataset_id has both Primary and Secondary, prefer Primary
-        results_df = results_df.sort_values(['article_id', 'dataset_id', 'type'], 
-                                          key=lambda x: pd.Categorical(x, categories=['Primary', 'Secondary']))
-        results_df = results_df.drop_duplicates(subset=['article_id', 'dataset_id'], keep='first')
-
-        results_df = results_df.sort_values(['article_id', 'dataset_id', 'type'])
+        # Compare DOI variants without changing the emitted identifier.
+        results_df["key"] = results_df["dataset_id"].map(
+            lambda value: value.casefold() if value.startswith("https://doi.org/") else value
+        )
+        # Confidence wins first. At equal confidence prefer Primary, then lexical spelling.
+        results_df = results_df.sort_values(
+            ["confidence", "type", "dataset_id"], ascending=[False, True, True]
+        ).drop_duplicates(["article_id", "key"])
+        results_df = results_df.sort_values(["article_id", "dataset_id", "type"])
         results_df['row_id'] = range(len(results_df))
         results_df = results_df[['row_id', 'article_id', 'dataset_id', 'type']]
 
