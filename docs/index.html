@@ -83,7 +83,8 @@ function render(){
 }
 form.oninput=render
 form.onsubmit=event=>event.preventDefault()
-form.onreset=()=>queueMicrotask(render)
+// Wait until the browser has restored every field's default value.
+form.onreset=()=>setTimeout(render,0)
 form.querySelector('button').onclick=()=>{raw.value="10.5678/paper\n10.5678/Data\nhttps://doi.org/10.5678/data\n10.5678/PAPER";render()}
 render()
 </script></body></html>
